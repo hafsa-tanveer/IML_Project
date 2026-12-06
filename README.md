@@ -109,5 +109,5 @@ probability, SHAP reconstructs the model output, and the app renders and handles
 | Member | Responsibility |
 | --- | --- |
 | _A_ | Data, preprocessing, models, tuning (`src/features.py`, `src/train.py`) |
-| _B_ | Explainability and evaluation (`src/explain.py`, `scripts/evaluate_explanations.py`) |
+| Hamna Hammad (B) | Explainability and evaluation (`src/explain.py`, `scripts/evaluate_explanations.py`) |
 | Hafsa Tanveer (C) | App, deployment, CI, README (`app.py`, `src/validate.py`, `.github/`) |
