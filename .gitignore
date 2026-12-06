@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Raw data: download it, don't commit it (see data/README.md)
+data/*
+!data/README.md
+
+# Local Streamlit secrets / OS clutter
+.streamlit/secrets.toml
+.DS_Store

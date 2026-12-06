@@ -1,0 +1,12 @@
+# Runtime dependencies (used by Streamlit Community Cloud). Pinned for reproducibility.
+# Tested with Python 3.12 in CI; pick Python 3.12 when deploying.
+streamlit==1.68.0
+altair==6.3.0
+scikit-learn==1.9.1
+lightgbm==4.7.0
+shap==0.54.1
+lime==0.2.0.1
+pandas==3.0.5
+numpy==2.5.3
+joblib==1.6.0
+matplotlib==3.11.2

@@ -1,0 +1,20 @@
+{
+  "trained_on": "STAND-IN model on SYNTHETIC data (not real patients; for building the app only)",
+  "model_class": "LGBMClassifier",
+  "threshold": 0.5,
+  "test_metrics": {
+    "roc_auc": 0.6084
+  },
+  "notes": "Replace with A's model (src/train.py).",
+  "n_train_rows": 16000,
+  "saved_at_utc": "2026-12-06T17:40:30+00:00",
+  "python": "3.13.18",
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "shap": "0.54.1",
+    "lime": "0.2.0.1",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3"
+  }
+}
