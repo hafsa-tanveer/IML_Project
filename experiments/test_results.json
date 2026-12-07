@@ -1,0 +1,32 @@
+{
+  "model": "LightGBM (tuned)",
+  "params": {
+    "colsample_bytree": 0.6654490124263246,
+    "learning_rate": 0.011575995526672779,
+    "min_child_samples": 81,
+    "n_estimators": 315,
+    "num_leaves": 44,
+    "reg_lambda": 0.8287522363768158,
+    "subsample": 0.8550229885420852,
+    "subsample_freq": 1
+  },
+  "cv_roc_auc": 0.6617,
+  "threshold": 0.1199,
+  "test_roc_auc": 0.6541,
+  "test_pr_auc": 0.1911,
+  "test_precision": 0.1855,
+  "test_recall": 0.3458,
+  "test_f1": 0.2414,
+  "confusion_matrix": [
+    [
+      10833,
+      1906
+    ],
+    [
+      821,
+      434
+    ]
+  ],
+  "logreg_test_roc_auc": 0.6454,
+  "logreg_test_pr_auc": 0.1696
+}
