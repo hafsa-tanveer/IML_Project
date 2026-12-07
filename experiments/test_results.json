@@ -1,5 +1,5 @@
 {
-  "model": "LightGBM (tuned)",
+  "model": "LGBMClassifier",
   "params": {
     "colsample_bytree": 0.6654490124263246,
     "learning_rate": 0.011575995526672779,

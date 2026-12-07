@@ -467,5 +467,5 @@
     }
   ],
   "threshold": 0.1199,
-  "model": "LightGBM (tuned)"
+  "model": "LGBMClassifier"
 }
