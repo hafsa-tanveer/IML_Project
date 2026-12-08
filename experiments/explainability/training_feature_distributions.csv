@@ -1,0 +1,7 @@
+feature,zero_percentage,mean,minimum,q25,median,q75,maximum,unique_values
+number_inpatient,87.6,0.202,0.0,0.0,0.0,0.0,7.0,7
+number_emergency,93.5,0.088,0.0,0.0,0.0,0.0,4.0,5
+number_outpatient,86.3,0.267,0.0,0.0,0.0,0.0,13.0,9
+num_medications,0.0,15.806,1.0,10.0,14.0,19.0,67.0,50
+num_lab_procedures,0.0,43.211,1.0,31.0,45.0,57.0,99.0,89
+time_in_hospital,0.0,4.087,1.0,2.0,3.0,6.0,14.0,14
