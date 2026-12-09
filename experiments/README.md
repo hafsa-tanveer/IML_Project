@@ -1,10 +1,10 @@
 # Experiment records
 
-| File | Written by | Contents |
+| File or folder | Written by | Contents |
 | --- | --- | --- |
-| `results.csv` | `src/train.py` (A) | One row per model / hyperparameter run: model, parameters, CV ROC-AUC, time |
-| `explanation_eval.csv` | `scripts/evaluate_explanations.py` (B) | One row per evaluated test observation (30 rows) |
-| `explanation_eval_summary.csv` | same | Mean, median, min, max of LIME fidelity, SHAP error, top-3 and directional agreement |
-| `lime_seed_stability.csv` | same | Top LIME features for one observation under seeds 0–4 |
+| `results.csv` | `src/train.py` (A) | Every model and hyperparameter setting tried, with its CV ROC-AUC |
+| `test_results.json` | `src/train.py` (A) | Final model settings, threshold and held-out test scores |
+| `explainability/` | `scripts/evaluate_explanations.py` and B's analysis | 30-patient evaluation, summary statistics, representative cases, LIME seed stability, graphs and `explainability_report.md` |
 
-Commit these files: they are the experiment records the brief asks for.
+To re-run the explanation evaluation into a separate folder (so the committed results are not
+overwritten): `python -m scripts.evaluate_explanations --output-dir experiments/reproduced`.

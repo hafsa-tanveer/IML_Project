@@ -8,8 +8,9 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from src.explain import LIMITATIONS, Explainer, plain_language
-from src.features import feature_specs, load_schema
+from src.explain import (LIME_KERNEL_WIDTH, LIME_NUM_FEATURES, LIME_NUM_SAMPLES, LIME_SEED,
+                         LIMITATIONS, Explainer, plain_language)
+from src.labels import FEATURE_HELP, feature_label, value_label
 from src.model_io import load_artifacts
 from src.validate import validate_row
 
@@ -28,10 +29,14 @@ def get_explainer() -> Explainer:
 
 
 explainer = get_explainer()
-schema = load_schema()
-specs = feature_specs()
-LABELS = {f["name"]: f.get("label", f["name"]) for f in specs}
-meta = explainer.art.metadata
+meta = explainer.art.metadata          # schema.json + experiments/test_results.json
+specs = meta["features"]
+CATEGORY = {f["name"] for f in specs if f["type"] == "category"}
+POS, NEG = "Readmitted within 30 days", "Not readmitted within 30 days"
+
+
+def shown(feature: str, value) -> str:
+    return value_label(feature, value) if feature in CATEGORY else str(value)
 
 
 # ----------------------------------------------------------------------------
@@ -40,7 +45,7 @@ meta = explainer.art.metadata
 def contribution_chart(values: dict, raw: pd.Series, title: str, x_title: str) -> alt.Chart:
     top = sorted(values, key=lambda f: abs(values[f]), reverse=True)[:TOP_N]
     df = pd.DataFrame({
-        "feature": [f"{LABELS[f]} = {raw[f]}" for f in top],
+        "feature": [f"{feature_label(f)} = {shown(f, raw[f])}" for f in top],
         "value": [values[f] for f in top],
     })
     df["effect"] = df["value"].map(lambda v: "Raises risk" if v > 0 else "Lowers risk")
@@ -61,6 +66,14 @@ def contribution_chart(values: dict, raw: pd.Series, title: str, x_title: str) -
     )
 
 
+def option_order(spec: dict) -> list[str]:
+    """ID codes sorted numerically; everything else in schema order."""
+    allowed = list(spec["allowed"])
+    if spec["name"].endswith("_id"):
+        allowed.sort(key=lambda v: int(v) if v.isdigit() else 10**6)
+    return allowed
+
+
 def input_form() -> dict | None:
     """Form built from schema.json. Returns the entered values, or None until submitted."""
     with st.form("patient"):
@@ -68,15 +81,17 @@ def input_form() -> dict | None:
         values = {}
         cols = st.columns(3)
         for i, spec in enumerate(specs):
+            name = spec["name"]
             with cols[i % 3]:
-                if spec["type"] == "categorical":
-                    values[spec["name"]] = st.selectbox(
-                        spec["label"], spec["categories"],
-                        index=spec["categories"].index(spec["default"]), help=spec.get("help"))
+                if spec["type"] == "category":
+                    options = option_order(spec)
+                    values[name] = st.selectbox(
+                        feature_label(name), options, index=options.index(str(spec["default"])),
+                        format_func=lambda v, n=name: value_label(n, v), help=FEATURE_HELP.get(name))
                 else:
-                    values[spec["name"]] = st.number_input(
-                        f"{spec['label']} ({spec['min']}-{spec['max']})", value=spec["default"],
-                        step=1, help=spec.get("help"))   # range checked by validate_row
+                    values[name] = st.number_input(
+                        f"{feature_label(name)} ({spec['min']}-{spec['max']})", value=int(spec["default"]),
+                        step=1, help=FEATURE_HELP.get(name))   # range checked by validate_row
         submitted = st.form_submit_button("Predict and explain", type="primary")
     return values if submitted else None
 
@@ -87,18 +102,21 @@ def input_form() -> dict | None:
 st.title("30-day hospital readmission: prediction and explanation")
 st.caption("Introduction to Machine Learning, Project 2. Diabetes 130-US Hospitals dataset (UCI). "
            "For coursework only, not for medical use.")
-if "STAND-IN" in meta.get("trained_on", ""):
-    st.warning(f"Development build: {meta['trained_on']}. Predictions are not meaningful yet.")
-
+tr = meta.get("test_results", {})
 with st.sidebar:
     st.header("Model")
-    st.write(f"**Type:** {meta.get('model_class', '?')}")
-    st.write(f"**Trained on:** {meta.get('trained_on', '?')}")
-    for k, v in meta.get("test_metrics", {}).items():
-        st.write(f"**Test {k}:** {v}")
-    st.write(f"**Decision threshold:** {explainer.art.threshold:.2f}")
-    seed = st.number_input("LIME random seed", value=0, min_value=0, step=1,
-                           help="LIME is random; change the seed to see how stable it is.")
+    st.write(f"**Type:** {meta.get('model', '?')} (tuned)")
+    if tr:
+        st.write(f"**Test ROC-AUC:** {tr['test_roc_auc']:.4f}")
+        st.write(f"**Test PR-AUC:** {tr['test_pr_auc']:.4f}")
+        st.write(f"**Test recall / precision:** {tr['test_recall']:.3f} / {tr['test_precision']:.3f}")
+    st.write(f"**Decision threshold:** {explainer.threshold:.4f}")
+    st.caption("The threshold was chosen on out-of-fold training predictions. Readmission is rare "
+               "(about 9% of patients), so the threshold is far below 0.5.")
+    st.header("Explanation settings")
+    st.write(f"LIME: seed {LIME_SEED}, kernel width {LIME_KERNEL_WIDTH}, "
+             f"{LIME_NUM_FEATURES} features, {LIME_NUM_SAMPLES:,} samples")
+    st.write("SHAP: TreeExplainer, probability output, 100-row training background")
 
 values = input_form()
 if values is None:
@@ -111,18 +129,18 @@ if errors:
     st.stop()
 
 with st.spinner("Explaining the prediction..."):
-    res = explainer.explain(row, seed=int(seed))
+    res = explainer.explain(row)
 raw = row.iloc[0]
 lime_r, shap_r, agree = res["lime"], res["shap"], res["agreement"]
-pos, neg = schema["target"]["positive_label"], schema["target"]["negative_label"]
 
 # 1. Prediction --------------------------------------------------------------
 st.header("Prediction")
-st.markdown(f"#### Predicted outcome: **{pos if res['predicted_class'] else neg}**")
+st.markdown(f"#### Predicted outcome: **{POS if res['predicted_class'] else NEG}**")
 c1, c2 = st.columns(2)
 c1.metric("Probability: readmitted within 30 days", f"{res['proba']:.1%}")
 c2.metric("Probability: not readmitted within 30 days", f"{1 - res['proba']:.1%}")
-st.caption(f"Predicted class uses a decision threshold of {res['threshold']:.2f} on the first probability.")
+st.caption(f"The predicted outcome is 'readmitted' when the first probability is at least "
+           f"{res['threshold']:.2%} (the model's decision threshold).")
 
 # 2. Plain language ------------------------------------------------------------
 st.header("What this means")
@@ -166,18 +184,18 @@ a2.metric("Directional agreement (shared features)",
           help="Of the shared top features, the share where both methods push the risk the same way.")
 st.table(pd.DataFrame({
     "Rank": [1, 2, 3],
-    "LIME top feature": [LABELS[f] for f in agree["lime_top"]],
-    "SHAP top feature": [LABELS[f] for f in agree["shap_top"]],
+    "LIME top feature": [feature_label(f) for f in agree["lime_top"]],
+    "SHAP top feature": [feature_label(f) for f in agree["shap_top"]],
 }).set_index("Rank"))
 if agree["shared"]:
     st.write("Shared features and direction: " + "; ".join(
-        f"{LABELS[f]} ({'same direction' if ok else 'opposite directions'})"
+        f"{feature_label(f)} ({'same direction' if ok else 'opposite directions'})"
         for f, ok in agree["direction_matches"].items()))
 
 with st.expander("Full numbers (all features)"):
     st.dataframe(pd.DataFrame({
-        "Feature": [LABELS[f] for f in lime_r["weights"]],
-        "Value": [raw[f] for f in lime_r["weights"]],
+        "Feature": [feature_label(f) for f in lime_r["weights"]],
+        "Value": [shown(f, raw[f]) for f in lime_r["weights"]],
         "LIME rule": [lime_r["rules"][f] for f in lime_r["weights"]],
         "LIME weight": list(lime_r["weights"].values()),
         "SHAP value": [shap_r["values"][f] for f in lime_r["weights"]],

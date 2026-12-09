@@ -13,3 +13,6 @@ data/*
 # Local Streamlit secrets / OS clutter
 .streamlit/secrets.toml
 .DS_Store
+
+# Local re-runs of the explanation evaluation
+experiments/reproduced/

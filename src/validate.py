@@ -1,51 +1,69 @@
-"""Input validation for one observation entered in the app."""
+"""Input validation for one observation, against the final artifacts/schema.json.
+
+Schema format (written by src/train.py):
+  {"name": ..., "type": "number",   "min": ..., "max": ..., "default": ...}
+  {"name": ..., "type": "category", "allowed": [...],     "default": ...}
+Category values are text, including the ID columns ("1", not 1).
+"""
 from __future__ import annotations
 
 import math
 
 import pandas as pd
 
-from src.features import feature_names, feature_specs
+from src.labels import feature_label
+from src.model_io import load_schema
 
 
-def validate_row(values: dict) -> tuple[pd.DataFrame | None, list[str]]:
-    """Check one observation against schema.json.
+def default_values(schema: dict | None = None) -> dict:
+    schema = schema or load_schema()
+    return {f["name"]: f["default"] for f in schema["features"]}
 
-    Returns (one-row DataFrame in schema order, []) if valid,
-    or (None, [error messages]) if not.
-    """
+
+def validate_row(values: dict, schema: dict | None = None) -> tuple[pd.DataFrame | None, list[str]]:
+    """Return (one-row DataFrame in model column order, []) if valid, else (None, error messages)."""
+    schema = schema or load_schema()
     errors: list[str] = []
     clean: dict = {}
-    for spec in feature_specs():
-        name, label = spec["name"], spec.get("label", spec["name"])
-        if name not in values or values[name] is None or values[name] == "":
+
+    for spec in schema["features"]:
+        name = spec["name"]
+        label = feature_label(name)
+        v = values.get(name)
+        if v is None or (isinstance(v, str) and v.strip() == ""):
             errors.append(f"{label}: a value is required.")
             continue
-        v = values[name]
-        if spec["type"] == "categorical":
-            if v not in spec["categories"]:
-                errors.append(f"{label}: '{v}' is not one of {spec['categories']}.")
+
+        if spec["type"] == "category":
+            v = str(v)
+            if v not in spec["allowed"]:
+                errors.append(f"{label}: '{v}' is not an allowed value.")
                 continue
             clean[name] = v
-        else:
+
+        elif spec["type"] == "number":
             try:
                 num = float(v)
             except (TypeError, ValueError):
                 errors.append(f"{label}: must be a number.")
                 continue
-            if math.isnan(num) or math.isinf(num):
+            if not math.isfinite(num):
                 errors.append(f"{label}: must be a finite number.")
                 continue
-            if spec["type"] == "integer" and not num.is_integer():
-                errors.append(f"{label}: must be a whole number.")
+            if not num.is_integer():
+                errors.append(f"{label}: must be a whole number (it is a count).")
                 continue
             if not spec["min"] <= num <= spec["max"]:
                 errors.append(f"{label}: must be between {spec['min']} and {spec['max']}.")
                 continue
-            clean[name] = int(num) if spec["type"] == "integer" else num
-    unknown = set(values) - set(feature_names())
+            clean[name] = int(num)
+
+        else:
+            errors.append(f"{label}: unknown type '{spec['type']}' in schema.json.")
+
+    unknown = set(values) - {f["name"] for f in schema["features"]}
     if unknown:
         errors.append(f"Unexpected fields: {sorted(unknown)}.")
     if errors:
         return None, errors
-    return pd.DataFrame([clean])[feature_names()], []
+    return pd.DataFrame([clean])[schema["feature_order"]], []
