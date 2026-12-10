@@ -6,7 +6,8 @@ A Streamlit app that takes one diabetic patient's hospital-stay details, predict
 readmission within 30 days with a tuned LightGBM model, and explains the prediction with **LIME** and
 **SHAP**, including their diagnostics and how far the two methods agree.
 
-- **Live app:** _add the Streamlit Community Cloud link here_
+- **Live app:** https://hafsa-tanveer-iml-project-app-tredi0.streamlit.app/
+- **Repository:** https://github.com/hafsa-tanveer/IML_Project
 - **Dataset:** [Diabetes 130-US Hospitals for Years 1999–2008](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) (UCI), about 101,766 stays
 - **Target:** 1 = readmitted within 30 days (`readmitted == "<30"`), 0 = otherwise
 - **Final model:** LightGBM, test ROC-AUC 0.6541, PR-AUC 0.1911, decision threshold 0.1199
