@@ -65,9 +65,6 @@ def load_and_clean(path=DATA_PATH):
     for col in ["diag_1", "diag_2", "diag_3"]:
         df[col] = df[col].apply(icd9_group)
 
-    # drop drugs that almost nobody received
-    share_no = (df[DRUG_COLS] == "No").mean()
-    df = df.drop(columns=share_no[share_no > 0.98].index.tolist())
 
     # these are category codes, not real numbers
     for col in ID_CODE_COLS:
@@ -275,6 +272,15 @@ def main():
     records = []
     df, features, num_cols, cat_cols = load_and_clean()
     X_train, X_test, y_train, y_test = split(df, features)
+
+    # drop drugs that almost nobody received, decided on TRAINING rows only
+    drugs = [c for c in DRUG_COLS if c in X_train.columns]
+    share_no = (X_train[drugs] == "No").mean()
+    rare = share_no[share_no > 0.98].index.tolist()
+    X_train, X_test = X_train.drop(columns=rare), X_test.drop(columns=rare)
+    features = [c for c in features if c not in rare]
+    cat_cols = [c for c in cat_cols if c not in rare]    
+
     print(f"Train {X_train.shape}, test {X_test.shape}, positive rate {y_train.mean():.3f}")
 
     baseline = make_logreg(num_cols, cat_cols)
