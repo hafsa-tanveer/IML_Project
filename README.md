@@ -72,8 +72,9 @@ Running it reproduces the pushed model exactly: test ROC-AUC 0.6541, threshold 0
 What `src/train.py` does:
 
 - Cleans the data: one stay per patient, removes death and hospice discharges, groups ICD-9 codes
-  into 9 families, drops drugs used by under 2% of patients.
-- Splits off a 20% stratified test set before anything else.
+  into 9 families.
+- Splits off a 20% stratified test set before any modeling.
+- Drops drugs used by under 2% of patients, counted on the training set only.
 - Runs a Logistic Regression baseline with 5-fold CV.
 - Tunes LightGBM (15 settings) and Random Forest (10 settings) with `RandomizedSearchCV`.
 - Picks the final model by CV score, never by test score.
@@ -94,13 +95,11 @@ them in a different order between runs.
 
 ## How it works
 
-- **No leakage:** cleaning in `src/train.py` runs before the split. Most of it applies fixed rules
-  that learn nothing from the data (one stay per patient, removing death and hospice discharges,
-  grouping diagnoses). The one exception is dropping drugs that over 98% of patients never took:
-  that share is counted on the whole dataset. It never looks at the target, so its effect is
-  negligible. The test set is then split off, and imputation and encoding live inside the sklearn
-  pipeline, so they are fitted on training data only. Keeping one stay per patient means no patient
-  appears in both training and test data.
+- **No leakage:** the row cleaning before the split applies fixed rules that learn nothing from the
+  data (one stay per patient, removing death and hospice discharges, grouping diagnoses). Everything
+  that learns from the data uses training rows only: the rare-drug filter is counted on the training
+  set after the split, and imputation and encoding live inside the sklearn pipeline. Keeping one stay
+  per patient means no patient appears in both training and test data.
 - **Encoding:** categories are ordinal-encoded (not one-hot), so each LIME and SHAP feature is exactly
   one input field of the app.
 - **Same output for both methods:** LIME and SHAP both explain the model's probability of readmission
