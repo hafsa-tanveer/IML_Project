@@ -26,7 +26,7 @@ src/
 scripts/
   evaluate_explanations.py      30-patient evaluation, representative cases, LIME seed stability (B)
 artifacts/
-  model.joblib                  full pipeline: "prep" (cleaning + encoding) -> "model" (LightGBM); takes raw input
+  model.joblib                  full pipeline: "prep" (imputation + encoding) -> "model" (LightGBM); takes the 30 cleaned features
   schema.json                   feature order, type, allowed values or range, default, and the threshold
   background.joblib             100 encoded training rows (SHAP background)
   lime_train.joblib             1,000 encoded training rows (LIME reference data)
@@ -94,9 +94,13 @@ them in a different order between runs.
 
 ## How it works
 
-- **No leakage:** the test set is split off first; cleaning, imputation and encoding live inside the
-  sklearn pipeline, so they are fitted on training data only. One stay per patient is kept, so no
-  patient appears in both training and test data.
+- **No leakage:** cleaning in `src/train.py` runs before the split. Most of it applies fixed rules
+  that learn nothing from the data (one stay per patient, removing death and hospice discharges,
+  grouping diagnoses). The one exception is dropping drugs that over 98% of patients never took:
+  that share is counted on the whole dataset. It never looks at the target, so its effect is
+  negligible. The test set is then split off, and imputation and encoding live inside the sklearn
+  pipeline, so they are fitted on training data only. Keeping one stay per patient means no patient
+  appears in both training and test data.
 - **Encoding:** categories are ordinal-encoded (not one-hot), so each LIME and SHAP feature is exactly
   one input field of the app.
 - **Same output for both methods:** LIME and SHAP both explain the model's probability of readmission
